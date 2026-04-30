@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="uk">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>SiteFrame</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+        <style>
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            :root {
+                --bg: #0a0a0f;
+                --surface: #13131a;
+                --border: #1e1e2e;
+                --accent: #00ffaa;
+                --accent2: #ff3f6c;
+                --text: #e8e8f0;
+                --muted: #4a4a6a;
+                --glow: 0 0 20px rgba(0, 255, 170, 0.35);
+            }
+            html,
+            body {
+                height: 100%;
+                background: var(--bg);
+                color: var(--text);
+                font-family: 'Syne', sans-serif;
+                overflow: hidden;
+            }
+
+            .grid-bg {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                z-index: 0;
+                background-image:
+                    linear-gradient(rgba(0, 255, 170, 0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0, 255, 170, 0.03) 1px, transparent 1px);
+                background-size: 60px 60px;
+            }
+
+            /* LANDING */
+            #landing {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                z-index: 100;
+                background: var(--bg);
+                transition:
+                    opacity 0.5s ease,
+                    transform 0.5s ease;
+            }
+            #landing.hidden {
+                opacity: 0;
+                transform: translateY(-30px);
+                pointer-events: none;
+            }
+
+            .landing-inner {
+                position: relative;
+                z-index: 10;
+                text-align: center;
+                width: 100%;
+                max-width: 620px;
+                padding: 0 24px;
+            }
+            .tag {
+                font-family: 'Space Mono', monospace;
+                font-size: 11px;
+                letter-spacing: 4px;
+                color: var(--accent);
+                text-transform: uppercase;
+                margin-bottom: 20px;
+                opacity: 0;
+                animation: fadeUp 0.6s 0.2s forwards;
+            }
+            h1 {
+                font-size: clamp(2.4rem, 6vw, 4rem);
+                font-weight: 800;
+                line-height: 1.05;
+                letter-spacing: -2px;
+                background: linear-gradient(135deg, #fff 40%, var(--accent));
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin-bottom: 14px;
+                opacity: 0;
+                animation: fadeUp 0.6s 0.35s forwards;
+            }
+            .subtitle {
+                font-size: 15px;
+                color: var(--muted);
+                margin-bottom: 44px;
+                opacity: 0;
+                animation: fadeUp 0.6s 0.5s forwards;
+            }
+
+            .input-row {
+                display: flex;
+                gap: 10px;
+                opacity: 0;
+                animation: fadeUp 0.6s 0.65s forwards;
+            }
+            #urlInput {
+                flex: 1;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                padding: 14px 18px;
+                font-family: 'Space Mono', monospace;
+                font-size: 13px;
+                color: var(--text);
+                outline: none;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s;
+            }
+            #urlInput::placeholder {
+                color: var(--muted);
+            }
+            #urlInput:focus {
+                border-color: var(--accent);
+                box-shadow: var(--glow);
+            }
+
+            .btn-load {
+                padding: 14px 28px;
+                background: var(--accent);
+                color: #000;
+                border: none;
+                border-radius: 8px;
+                font-family: 'Syne', sans-serif;
+                font-weight: 700;
+                font-size: 14px;
+                cursor: pointer;
+                transition:
+                    transform 0.15s,
+                    box-shadow 0.15s;
+            }
+            .btn-load:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 6px 24px rgba(0, 255, 170, 0.4);
+            }
+
+            /* VIEWER */
+            #viewer {
+                position: fixed;
+                inset: 0;
+                display: none;
+            }
+            #viewer.active {
+                display: block;
+            }
+            #siteFrame {
+                width: 100%;
+                height: 100%;
+                border: none;
+                display: block;
+            }
+
+            /* TOP BAR */
+            #topBar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 44px;
+                background: rgba(10, 10, 15, 0.92);
+                backdrop-filter: blur(12px);
+                border-bottom: 1px solid var(--border);
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 0 14px;
+                z-index: 200;
+                transform: translateY(-100%);
+                transition: transform 0.25s ease;
+            }
+            #topBar.visible {
+                transform: translateY(0);
+            }
+            #hoverZone {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 10px;
+                z-index: 199;
+            }
+
+            .bar-url {
+                flex: 1;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 6px 12px;
+                font-family: 'Space Mono', monospace;
+                font-size: 12px;
+                color: var(--text);
+                outline: none;
+            }
+            .bar-url:focus {
+                border-color: var(--accent);
+            }
+            .btn-go {
+                padding: 6px 14px;
+                background: var(--accent);
+                color: #000;
+                border: none;
+                border-radius: 6px;
+                font-family: 'Syne', sans-serif;
+                font-weight: 700;
+                font-size: 13px;
+                cursor: pointer;
+            }
+            .btn-back {
+                padding: 6px 14px;
+                background: transparent;
+                color: var(--muted);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                font-family: 'Space Mono', monospace;
+                font-size: 12px;
+                cursor: pointer;
+            }
+            .btn-back:hover {
+                color: var(--accent2);
+                border-color: var(--accent2);
+            }
+
+            /* SCREENSHOT BTN */
+            #screenshotBtn {
+                position: fixed;
+                bottom: 24px;
+                left: 24px;
+                z-index: 300;
+                width: 54px;
+                height: 54px;
+                background: var(--surface);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                transition:
+                    background 0.2s,
+                    box-shadow 0.2s,
+                    transform 0.15s;
+            }
+            #screenshotBtn:hover {
+                background: var(--accent);
+                box-shadow: var(--glow);
+                transform: scale(1.08);
+            }
+            #screenshotBtn:hover svg path,
+            #screenshotBtn:hover svg circle {
+                stroke: #000;
+            }
+
+            /* SPINNER */
+            #spinner {
+                position: fixed;
+                inset: 0;
+                z-index: 250;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                background: rgba(10, 10, 15, 0.7);
+                backdrop-filter: blur(4px);
+            }
+            #spinner.active {
+                display: flex;
+            }
+            .spin-ring {
+                width: 48px;
+                height: 48px;
+                border: 3px solid var(--border);
+                border-top-color: var(--accent);
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+            }
+
+            /* TOAST */
+            #toast {
+                position: fixed;
+                bottom: 90px;
+                left: 24px;
+                background: var(--surface);
+                border: 1px solid var(--accent);
+                border-radius: 8px;
+                padding: 10px 16px;
+                font-family: 'Space Mono', monospace;
+                font-size: 12px;
+                color: var(--accent);
+                z-index: 400;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.3s;
+            }
+            #toast.show {
+                opacity: 1;
+            }
+
+            @keyframes fadeUp {
+                from {
+                    opacity: 0;
+                    transform: translateY(16px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="grid-bg"></div>
+
+        <!-- LANDING -->
+        <div id="landing">
+            <div class="landing-inner">
+                <p class="tag">// Переглядач сайтів</p>
+                <h1>SiteFrame</h1>
+                <p class="subtitle">
+                    Вставте посилання — сайт відкриється на весь екран.<br />Кнопка знизу зліва
+                    збереже скріншот.
+                </p>
+                <div class="input-row">
+                    <input
+                        id="urlInput"
+                        type="text"
+                        placeholder="https://example.com"
+                        autocomplete="off"
+                        spellcheck="false"
+                    />
+                    <button class="btn-load" onclick="loadSite()">Відкрити →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEWER -->
+        <div id="viewer">
+            <iframe
+                id="siteFrame"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation"
+            ></iframe>
+        </div>
+
+        <!-- TOP BAR -->
+        <div id="hoverZone" onmouseenter="showBar()"></div>
+        <div id="topBar" onmouseleave="hideBar()">
+            <button class="btn-back" onclick="goHome()">← Головна</button>
+            <input
+                class="bar-url"
+                id="barUrl"
+                type="text"
+                placeholder="https://"
+                onkeydown="if (event.key === 'Enter') reloadBar();"
+            />
+            <button class="btn-go" onclick="reloadBar()">Перейти</button>
+        </div>
+
+        <!-- SCREENSHOT BTN -->
+        <button id="screenshotBtn" onclick="takeScreenshot()" title="Зробити скріншот">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect
+                    x="2"
+                    y="6"
+                    width="20"
+                    height="15"
+                    rx="2"
+                    stroke="#e8e8f0"
+                    stroke-width="1.6"
+                />
+                <circle cx="12" cy="13.5" r="3.5" stroke="#e8e8f0" stroke-width="1.6" />
+                <path
+                    d="M8 6l1.5-3h5L16 6"
+                    stroke="#e8e8f0"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                />
+                <path d="M19 9h.5" stroke="#00ffaa" stroke-width="2" stroke-linecap="round" />
+            </svg>
+        </button>
+
+        <div id="spinner"><div class="spin-ring"></div></div>
+        <div id="toast"></div>
+
+        <script>
+            const PROXY_BASE = '/proxy?url=';
+
+            function normalizeUrl(raw) {
+                raw = raw.trim();
+                if (!raw) return null;
+                if (!/^https?:\/\//i.test(raw)) raw = 'https://' + raw;
+                return raw;
+            }
+
+            function loadSite() {
+                const raw = document.getElementById('urlInput').value;
+                const url = normalizeUrl(raw);
+                if (!url) {
+                    showToast('Введіть URL 🙏');
+                    return;
+                }
+                openInFrame(url);
+            }
+
+            document.getElementById('urlInput').addEventListener('keydown', e => {
+                if (e.key === 'Enter') loadSite();
+            });
+
+            function openInFrame(url) {
+                const proxyUrl = PROXY_BASE + encodeURIComponent(url);
+                document.getElementById('spinner').classList.add('active');
+                document.getElementById('siteFrame').src = proxyUrl;
+                document.getElementById('barUrl').value = url;
+                document.getElementById('landing').classList.add('hidden');
+                document.getElementById('viewer').style.display = 'block';
+                document.getElementById('screenshotBtn').style.display = 'flex';
+                document.getElementById('siteFrame').onload = () => {
+                    document.getElementById('spinner').classList.remove('active');
+                };
+                setTimeout(
+                    () => document.getElementById('spinner').classList.remove('active'),
+                    8000
+                );
+            }
+
+            let barTimer;
+            function showBar() {
+                clearTimeout(barTimer);
+                document.getElementById('topBar').classList.add('visible');
+            }
+            function hideBar() {
+                barTimer = setTimeout(
+                    () => document.getElementById('topBar').classList.remove('visible'),
+                    600
+                );
+            }
+
+            function reloadBar() {
+                const url = normalizeUrl(document.getElementById('barUrl').value);
+                if (!url) return;
+                openInFrame(url);
+                document.getElementById('topBar').classList.remove('visible');
+            }
+
+            function goHome() {
+                document.getElementById('viewer').style.display = 'none';
+                document.getElementById('screenshotBtn').style.display = 'none';
+                document.getElementById('siteFrame').src = 'about:blank';
+                document.getElementById('landing').classList.remove('hidden');
+                document.getElementById('topBar').classList.remove('visible');
+                document.getElementById('urlInput').value = document.getElementById('barUrl').value;
+            }
+
+            async function takeScreenshot() {
+                showToast('⏳ Знімаю скріншот...');
+                document.getElementById('screenshotBtn').style.pointerEvents = 'none';
+                try {
+                    const canvas = await html2canvas(document.body, {
+                        useCORS: true,
+                        allowTaint: true,
+                        scale: window.devicePixelRatio || 1,
+                        ignoreElements: el => el.id === 'spinner',
+                    });
+                    canvas.toBlob(blob => {
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:.]/g, '-')}.png`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        showToast('✅ Збережено!');
+                        document.getElementById('screenshotBtn').style.pointerEvents = '';
+                    }, 'image/png');
+                } catch (err) {
+                    showToast('❌ Помилка скріншоту');
+                    document.getElementById('screenshotBtn').style.pointerEvents = '';
+                }
+            }
+
+            let toastTimer;
+            function showToast(msg, duration = 3000) {
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => t.classList.remove('show'), duration);
+            }
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape') goHome();
+            });
+        </script>
+    </body>
+</html>
